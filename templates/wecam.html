@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Sign Prediction via Webcam</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background: #f0f4f8;
+        margin: 0;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    h1 {
+        color: #333;
+        margin-bottom: 30px;
+    }
+
+    .section {
+        background: #fff;
+        padding: 20px 30px;
+        border-radius: 12px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        width: 100%;
+        max-width: 500px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    video {
+        border-radius: 12px;
+        border: 2px solid #ccc;
+        margin-bottom: 15px;
+    }
+
+    button {
+        background-color: #4CAF50;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        margin: 5px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: background 0.3s;
+    }
+
+    button:hover {
+        background-color: #45a049;
+    }
+
+    p {
+        font-size: 16px;
+        color: #333;
+        margin-top: 10px;
+        text-align: center;
+    }
+</style>
+</head>
+<body>
+
+<h1>🚦 Traffic Sign Prediction via Webcam</h1>
+
+<div class="section">
+    <video id="video" width="320" height="240" autoplay></video>
+    <div>
+        <button id="startCamera">Start Camera</button>
+        <button id="stopCamera">Stop Camera</button>
+        <button id="snap">Capture & Predict</button>
+    </div>
+    <p id="result"></p>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const resultEl = document.getElementById('result');
+let cameraStream;
+
+// Start camera
+document.getElementById('startCamera').addEventListener('click', () => {
+    navigator.mediaDevices.getUserMedia({ video: true })
+    .then(stream => {
+        video.srcObject = stream;
+        cameraStream = stream;
+    })
+    .catch(err => alert("Error accessing camera: " + err));
+});
+
+// Stop camera
+document.getElementById('stopCamera').addEventListener('click', () => {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    resultEl.innerText = "Camera stopped.";
+});
+
+// Capture & Predict
+document.getElementById('snap').addEventListener('click', () => {
+    if (!cameraStream) {
+        alert("Start camera first!");
+        return;
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+
+    canvas.toBlob(blob => {
+        const formData = new FormData();
+        formData.append('file', blob, 'frame.png');
+
+        fetch('/predict_webcam', { method: 'POST', body: formData })
+            .then(res => res.json())
+            .then(data => {
+                resultEl.innerText = `Prediction: ${data.class_label} (Confidence: ${data.confidence})`;
+                const utterance = new SpeechSynthesisUtterance(data.class_label);
+                speechSynthesis.speak(utterance);
+            })
+            .catch(err => console.error(err));
+    }, 'image/png');
+});
+</script>
+
+</body>
+</html>

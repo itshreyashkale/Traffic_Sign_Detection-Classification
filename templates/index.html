@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traffic Sign Prediction</title>
+<style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; margin:0; padding:20px; display:flex; flex-direction:column; align-items:center;}
+    h1 { color:#333; margin-bottom:30px;}
+    .section { background:#fff; padding:20px 30px; margin-bottom:30px; border-radius:12px; box-shadow:0 4px 8px rgba(0,0,0,0.1); width:100%; max-width:500px;}
+    .section h2 { margin-top:0; color:#444;}
+    input[type="file"] { margin-bottom:10px;}
+    button { background-color:#4CAF50; color:white; border:none; padding:10px 20px; margin:5px 0; border-radius:6px; cursor:pointer; font-size:16px; transition:0.3s;}
+    button:hover { background-color:#45a049;}
+    video, img { border-radius:12px; border:2px solid #ccc; margin-bottom:10px;}
+    p { font-size:16px; color:#333; white-space: pre-line;}
+</style>
+</head>
+<body>
+
+<h1>🚦 Traffic Sign Prediction</h1>
+
+<!-- File Upload -->
+<div class="section">
+    <h2>Upload Image</h2>
+    <input type="file" id="fileInput">
+    <button onclick="predictFile()">Predict</button>
+    <p id="fileResult"></p>
+</div>
+
+<!-- Webcam -->
+<div class="section">
+    <h2>Webcam Prediction</h2>
+    <video id="video" width="320" height="240" autoplay></video><br>
+    <button id="startCamera">Start Camera</button>
+    <button id="stopCamera">Stop Camera</button>
+    <p id="camResult"></p>
+</div>
+
+<script>
+const fileResult = document.getElementById("fileResult");
+const camResult = document.getElementById("camResult");
+const video = document.getElementById("video");
+
+let cameraStream;
+let predictionInterval;
+let lastPredictions = [];
+const maxFrames = 5;
+
+// -------- File Upload Prediction --------
+function predictFile() {
+    const fileInput = document.getElementById("fileInput");
+    if (!fileInput.files.length) { alert("Select a file!"); return; }
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    fetch("/predict", { method:"POST", body:formData })
+    .then(res => res.json())
+    .then(data => {
+        const label = data.confidence > 0.7 ? data.class_label : "Unknown";
+
+        // Show uploaded image
+        const imgPreview = document.createElement("img");
+        imgPreview.src = "data:image/png;base64," + data.image;
+        imgPreview.width = 200;
+
+        fileResult.innerHTML = "";  // clear previous
+        fileResult.appendChild(imgPreview);
+        fileResult.append(`\nPrediction: ${label} (Confidence: ${data.confidence})`);
+
+        if(data.confidence > 0.7) {
+            speechSynthesis.speak(new SpeechSynthesisUtterance(label));
+        }
+    })
+    .catch(err => console.error(err));
+}
+
+// -------- Webcam Prediction --------
+document.getElementById("startCamera").addEventListener("click", () => {
+    navigator.mediaDevices.getUserMedia({ video:true })
+    .then(stream => {
+        video.srcObject = stream;
+        cameraStream = stream;
+        predictionInterval = setInterval(captureAndPredict, 1000);
+    })
+    .catch(err => alert("Error accessing camera: " + err));
+});
+
+document.getElementById("stopCamera").addEventListener("click", () => {
+    if(cameraStream){ cameraStream.getTracks().forEach(track=>track.stop()); video.srcObject=null; }
+    if(predictionInterval) clearInterval(predictionInterval);
+    camResult.innerText = "Camera stopped.";
+});
+
+function captureAndPredict() {
+    if(!video.videoWidth) return; // wait for video to load
+
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video,0,0);
+
+    canvas.toBlob(blob => {
+        const formData = new FormData();
+        formData.append("file", blob, "frame.png");
+
+        fetch("/predict_webcam", { method:"POST", body:formData })
+        .then(res=>res.json())
+        .then(data=>{
+            const label = data.confidence > 0.7 ? data.class_label : "Unknown";
+
+            lastPredictions.push(label);
+            if(lastPredictions.length > maxFrames) lastPredictions.shift();
+
+            const counts = {};
+            lastPredictions.forEach(l=>counts[l]=(counts[l]||0)+1);
+            const majorityLabel = Object.keys(counts).reduce((a,b)=>counts[a]>counts[b]?a:b);
+
+            camResult.innerText = `Prediction: ${majorityLabel} (Confidence: ${data.confidence})`;
+            if(data.confidence>0.7) speechSynthesis.speak(new SpeechSynthesisUtterance(majorityLabel));
+        })
+        .catch(err=>console.error(err));
+    }, "image/png");
+}
+</script>
+</body>
+</html>
