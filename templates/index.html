@@ -1,127 +1,183 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Traffic Sign Prediction</title>
-<style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f4f8; margin:0; padding:20px; display:flex; flex-direction:column; align-items:center;}
-    h1 { color:#333; margin-bottom:30px;}
-    .section { background:#fff; padding:20px 30px; margin-bottom:30px; border-radius:12px; box-shadow:0 4px 8px rgba(0,0,0,0.1); width:100%; max-width:500px;}
-    .section h2 { margin-top:0; color:#444;}
-    input[type="file"] { margin-bottom:10px;}
-    button { background-color:#4CAF50; color:white; border:none; padding:10px 20px; margin:5px 0; border-radius:6px; cursor:pointer; font-size:16px; transition:0.3s;}
-    button:hover { background-color:#45a049;}
-    video, img { border-radius:12px; border:2px solid #ccc; margin-bottom:10px;}
-    p { font-size:16px; color:#333; white-space: pre-line;}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Classify German traffic signs using a CNN-powered computer vision demo.">
+  <title>Traffic Sign Recognition</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1220; --panel:#121d30; --muted:#93a4bd; --text:#edf3fb; --line:#263650; --accent:#60d6b5; --accent2:#7ca8ff; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at top left,#182944 0,transparent 42%),var(--bg); color:var(--text); font:16px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif; }
+    .wrap { width:min(1060px,calc(100% - 36px)); margin:auto; padding:58px 0 40px }
+    header { margin-bottom:34px }
+    .eyebrow { color:var(--accent); font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.75rem }
+    h1 { font-size:clamp(2rem,5vw,3.6rem); line-height:1.07; letter-spacing:-.045em; margin:12px 0 }
+    header p { max-width:650px; color:var(--muted); margin:0 }
+    .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+    .card { background:linear-gradient(150deg,rgba(23,37,59,.98),rgba(16,26,43,.98)); border:1px solid var(--line); border-radius:18px; padding:24px; box-shadow:0 18px 55px rgba(0,0,0,.18) }
+    h2 { margin:0 0 6px; font-size:1.25rem }
+    .hint { margin:0 0 20px; color:var(--muted); font-size:.92rem }
+    input[type=file] { width:100%; padding:13px; border:1px dashed #45607d; border-radius:12px; background:#0e1929; color:var(--muted) }
+    button { border:0; border-radius:10px; padding:11px 17px; margin:12px 8px 0 0; background:var(--accent); color:#06251e; font-weight:750; cursor:pointer }
+    button.secondary { color:var(--text); background:#253650 }
+    button:disabled { opacity:.5; cursor:not-allowed }
+    .media { width:100%; min-height:220px; max-height:340px; object-fit:contain; background:#08111e; border:1px solid var(--line); border-radius:12px; margin-top:14px }
+    video { transform:scaleX(-1) }
+    .result { margin-top:16px; padding:14px; border:1px solid var(--line); border-radius:12px; min-height:74px; color:var(--muted); background:rgba(8,17,30,.55) }
+    .result strong { display:block; color:var(--text); font-size:1.1rem }
+    .status { min-height:24px; color:var(--muted); font-size:.88rem; margin-top:8px }
+    footer { color:var(--muted); text-align:center; margin-top:26px; font-size:.85rem }
+    @media(max-width:760px) { .grid{grid-template-columns:1fr} .wrap{padding-top:36px} }
+  </style>
 </head>
 <body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">Computer vision · GTSRB · 43 classes</div>
+      <h1>Traffic Sign<br>Recognition</h1>
+      <p>Upload a traffic sign image or use your camera to classify it with a convolutional neural network.</p>
+    </header>
 
-<h1>🚦 Traffic Sign Prediction</h1>
+    <section class="grid" aria-label="Prediction tools">
+      <article class="card">
+        <h2>Image prediction</h2>
+        <p class="hint">Choose a clear PNG, JPG, WEBP, or BMP image.</p>
+        <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,image/bmp">
+        <button id="predictButton">Classify image</button>
+        <div id="fileStatus" class="status" role="status" aria-live="polite"></div>
+        <img id="preview" class="media" alt="Uploaded traffic sign preview" hidden>
+        <div id="fileResult" class="result" aria-live="polite">Your prediction will appear here.</div>
+      </article>
 
-<!-- File Upload -->
-<div class="section">
-    <h2>Upload Image</h2>
-    <input type="file" id="fileInput">
-    <button onclick="predictFile()">Predict</button>
-    <p id="fileResult"></p>
-</div>
+      <article class="card">
+        <h2>Live camera</h2>
+        <p class="hint">Allow camera access, then start live classification.</p>
+        <video id="video" class="media" autoplay muted playsinline aria-label="Live camera preview"></video>
+        <div>
+          <button id="startButton">Start camera</button>
+          <button id="stopButton" class="secondary" disabled>Stop camera</button>
+        </div>
+        <div id="cameraStatus" class="status" role="status" aria-live="polite"></div>
+        <div id="cameraResult" class="result" aria-live="polite">Camera predictions will appear here.</div>
+      </article>
+    </section>
+    <footer>Educational demonstration only · Not for real-world driving decisions.</footer>
+  </main>
 
-<!-- Webcam -->
-<div class="section">
-    <h2>Webcam Prediction</h2>
-    <video id="video" width="320" height="240" autoplay></video><br>
-    <button id="startCamera">Start Camera</button>
-    <button id="stopCamera">Stop Camera</button>
-    <p id="camResult"></p>
-</div>
-
-<script>
-const fileResult = document.getElementById("fileResult");
-const camResult = document.getElementById("camResult");
-const video = document.getElementById("video");
-
-let cameraStream;
-let predictionInterval;
-let lastPredictions = [];
-const maxFrames = 5;
-
-// -------- File Upload Prediction --------
-function predictFile() {
+  <script>
     const fileInput = document.getElementById("fileInput");
-    if (!fileInput.files.length) { alert("Select a file!"); return; }
+    const predictButton = document.getElementById("predictButton");
+    const fileStatus = document.getElementById("fileStatus");
+    const fileResult = document.getElementById("fileResult");
+    const preview = document.getElementById("preview");
+    const video = document.getElementById("video");
+    const cameraStatus = document.getElementById("cameraStatus");
+    const cameraResult = document.getElementById("cameraResult");
+    const startButton = document.getElementById("startButton");
+    const stopButton = document.getElementById("stopButton");
 
-    const formData = new FormData();
-    formData.append("file", fileInput.files[0]);
+    let stream = null;
+    let cameraTimer = null;
+    let requestInFlight = false;
 
-    fetch("/predict", { method:"POST", body:formData })
-    .then(res => res.json())
-    .then(data => {
-        const label = data.confidence > 0.7 ? data.class_label : "Unknown";
+    function showResult(target, result) {
+      target.replaceChildren();
+      const title = document.createElement("strong");
+      title.textContent = result.class_label;
+      const details = document.createElement("span");
+      details.textContent = "Confidence: " + (result.confidence * 100).toFixed(1) + "%";
+      target.append(title, details);
+      if (!result.is_confident) {
+        const note = document.createElement("div");
+        note.textContent = "Low confidence — try a clearer, closer image.";
+        target.append(note);
+      }
+    }
 
-        // Show uploaded image
-        const imgPreview = document.createElement("img");
-        imgPreview.src = "data:image/png;base64," + data.image;
-        imgPreview.width = 200;
+    async function sendImage(blob, endpoint) {
+      const form = new FormData();
+      form.append("file", blob, "traffic-sign.jpg");
+      const response = await fetch(endpoint, { method: "POST", body: form });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Prediction request failed.");
+      return data;
+    }
 
-        fileResult.innerHTML = "";  // clear previous
-        fileResult.appendChild(imgPreview);
-        fileResult.append(`\nPrediction: ${label} (Confidence: ${data.confidence})`);
+    predictButton.addEventListener("click", async () => {
+      const file = fileInput.files[0];
+      if (!file) {
+        fileStatus.textContent = "Choose an image first.";
+        return;
+      }
+      predictButton.disabled = true;
+      fileStatus.textContent = "Classifying image…";
+      try {
+        const result = await sendImage(file, "/predict");
+        preview.src = "data:image/jpeg;base64," + result.image;
+        preview.hidden = false;
+        showResult(fileResult, result);
+        fileStatus.textContent = "Prediction complete.";
+      } catch (error) {
+        fileStatus.textContent = error.message;
+      } finally {
+        predictButton.disabled = false;
+      }
+    });
 
-        if(data.confidence > 0.7) {
-            speechSynthesis.speak(new SpeechSynthesisUtterance(label));
-        }
-    })
-    .catch(err => console.error(err));
-}
+    async function captureFrame() {
+      if (!stream || requestInFlight || !video.videoWidth) return;
+      requestInFlight = true;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext("2d").drawImage(video, 0, 0);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.88));
+        if (!blob) throw new Error("Could not capture camera frame.");
+        const result = await sendImage(blob, "/predict_webcam");
+        showResult(cameraResult, result);
+        cameraStatus.textContent = "Live classification active.";
+      } catch (error) {
+        cameraStatus.textContent = error.message;
+      } finally {
+        requestInFlight = false;
+      }
+    }
 
-// -------- Webcam Prediction --------
-document.getElementById("startCamera").addEventListener("click", () => {
-    navigator.mediaDevices.getUserMedia({ video:true })
-    .then(stream => {
+    startButton.addEventListener("click", async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
         video.srcObject = stream;
-        cameraStream = stream;
-        predictionInterval = setInterval(captureAndPredict, 1000);
-    })
-    .catch(err => alert("Error accessing camera: " + err));
-});
+        await video.play();
+        startButton.disabled = true;
+        stopButton.disabled = false;
+        cameraStatus.textContent = "Camera started.";
+        await captureFrame();
+        cameraTimer = window.setInterval(captureFrame, 1100);
+      } catch (error) {
+        cameraStatus.textContent = "Unable to start camera: " + error.message;
+        stopCamera();
+      }
+    });
 
-document.getElementById("stopCamera").addEventListener("click", () => {
-    if(cameraStream){ cameraStream.getTracks().forEach(track=>track.stop()); video.srcObject=null; }
-    if(predictionInterval) clearInterval(predictionInterval);
-    camResult.innerText = "Camera stopped.";
-});
+    function stopCamera() {
+      if (cameraTimer) window.clearInterval(cameraTimer);
+      cameraTimer = null;
+      if (stream) stream.getTracks().forEach(track => track.stop());
+      stream = null;
+      video.srcObject = null;
+      startButton.disabled = false;
+      stopButton.disabled = true;
+    }
 
-function captureAndPredict() {
-    if(!video.videoWidth) return; // wait for video to load
+    stopButton.addEventListener("click", () => {
+      stopCamera();
+      cameraStatus.textContent = "Camera stopped.";
+    });
 
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth; canvas.height = video.videoHeight;
-    canvas.getContext("2d").drawImage(video,0,0);
-
-    canvas.toBlob(blob => {
-        const formData = new FormData();
-        formData.append("file", blob, "frame.png");
-
-        fetch("/predict_webcam", { method:"POST", body:formData })
-        .then(res=>res.json())
-        .then(data=>{
-            const label = data.confidence > 0.7 ? data.class_label : "Unknown";
-
-            lastPredictions.push(label);
-            if(lastPredictions.length > maxFrames) lastPredictions.shift();
-
-            const counts = {};
-            lastPredictions.forEach(l=>counts[l]=(counts[l]||0)+1);
-            const majorityLabel = Object.keys(counts).reduce((a,b)=>counts[a]>counts[b]?a:b);
-
-            camResult.innerText = `Prediction: ${majorityLabel} (Confidence: ${data.confidence})`;
-            if(data.confidence>0.7) speechSynthesis.speak(new SpeechSynthesisUtterance(majorityLabel));
-        })
-        .catch(err=>console.error(err));
-    }, "image/png");
-}
-</script>
+    window.addEventListener("beforeunload", stopCamera);
+  </script>
 </body>
 </html>
