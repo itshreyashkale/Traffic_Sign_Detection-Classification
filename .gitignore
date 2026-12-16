@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Data and generated artifacts
+myData/
+data/
+datasets/
+*.zip
+*.7z
+*.tar
+*.tar.gz
+*.tflite
+*.p
+*.h5
+*.keras
+!models/.gitkeep
+
+# Environment and local files
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+
+# Model outputs
+outputs/
+checkpoints/
