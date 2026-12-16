@@ -165,4 +165,4 @@ Python · TensorFlow/Keras · OpenCV · NumPy · Flask · HTML · CSS · JavaScr
 
 ## License
 
-No license is currently specified. Unless a license is added, normal copyright restrictions apply; please contact the repository owner before reuse or redistribution.
+No license is currently specified. 
