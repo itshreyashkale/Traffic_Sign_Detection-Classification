@@ -4,6 +4,48 @@ A computer vision project that classifies German traffic signs into **43 GTSRB c
 
 > This is an educational computer-vision project, not a safety-certified driver-assistance system. Predictions must not be used to make real-world driving decisions.
 
+
+## Visual results
+
+The following figures are the experiment visuals already included in this repository.
+
+### Project and dataset overview
+
+![Traffic sign project overview](graphs%20and%20images/overview.png)
+
+### Dataset class distribution
+
+![Traffic sign class distribution](graphs%20and%20images/distribution.png)
+
+### Image preprocessing
+
+![Grayscale preprocessing example](graphs%20and%20images/gray_scale.png)
+
+### Training performance
+
+| Accuracy | Loss |
+|---|---|
+| ![Training and validation accuracy](graphs%20and%20images/accuracy.png) | ![Training and validation loss](graphs%20and%20images/loss.png) |
+
+### Experiment output
+
+<details>
+<summary>View recorded terminal output screenshots</summary>
+
+![Training output 1](graphs%20and%20images/terminal_1.png)
+
+![Training output 2](graphs%20and%20images/terminal_2.png)
+
+![Training output 3](graphs%20and%20images/terminal_3.png)
+
+</details>
+
+> Figures are repository artifacts from the original experiment. They are included for visual documentation; no new metrics or model performance claims are inferred from the screenshots.
+
+## Suggested GitHub topics
+
+`traffic-sign-recognition` · `traffic-sign-classification` · `computer-vision` · `deep-learning` · `convolutional-neural-network` · `cnn` · `tensorflow` · `keras` · `opencv` · `python` · `flask` · `image-classification` · `gtsrb` · `machine-learning` · `real-time-inference`
+
 ## Project overview
 
 The repository contains a Flask inference application, browser-based image/webcam interface, training and evaluation scripts, the 43-class label mapping, and the original model artifacts. The application uses the original trained model when it is available; the model files are intentionally not duplicated in this repository's new `models/` folder.
